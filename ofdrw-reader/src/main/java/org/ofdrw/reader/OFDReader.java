@@ -102,6 +102,20 @@ public class OFDReader implements Closeable {
      * @throws IOException OFD文件操作IO异常
      */
     public OFDReader(Path ofdFile) throws IOException {
+        this(ofdFile, false);
+    }
+
+    /**
+     * 构造一个只读 OFDReader。
+     *
+     * <p>只读模式跳过 XML 源文件摘要计算；转换器不需要写回 OFD 时应使用
+     * 该构造器，避免对大文档做无意义的 dom4j 序列化和 SM3 摘要。</p>
+     *
+     * @param ofdFile OFD文件
+     * @param readOnly 是否只读
+     * @throws IOException OFD文件操作IO异常
+     */
+    public OFDReader(Path ofdFile, boolean readOnly) throws IOException {
         if (ofdFile == null || Files.notExists(ofdFile)) {
             throw new IllegalArgumentException("文件位置(ofdFile)不正确");
         }
@@ -109,6 +123,7 @@ public class OFDReader implements Closeable {
         // 解压文档，到临时的工作目录
         ZipUtil.unZipFileByApacheCommonCompress(ofdFile.toFile(), workDir.toAbsolutePath().toString() + File.separator);
         ofdDir = new OFDDir(workDir);
+        ofdDir.setReadOnly(readOnly);
         // 创建资源定位器
         rl = new ResourceLocator(ofdDir);
         resMgt = new ResourceManage(this);
@@ -131,6 +146,17 @@ public class OFDReader implements Closeable {
      * @throws IOException OFD文件操作IO异常
      */
     public OFDReader(InputStream stream) throws IOException {
+        this(stream, false);
+    }
+
+    /**
+     * 构造一个只读 OFDReader。
+     *
+     * @param stream OFD文件输入流，由调用者负责关闭
+     * @param readOnly 是否只读
+     * @throws IOException OFD文件操作IO异常
+     */
+    public OFDReader(InputStream stream, boolean readOnly) throws IOException {
         if (stream == null) {
             throw new IllegalArgumentException("文件输入流(stream)不正确");
         }
@@ -138,6 +164,7 @@ public class OFDReader implements Closeable {
         // 解压文档，到临时的工作目录
         ZipUtil.unZipFileByApacheCommonCompress(stream, workDir.toAbsolutePath() + File.separator);
         ofdDir = new OFDDir(workDir);
+        ofdDir.setReadOnly(readOnly);
         // 创建资源定位器
         rl = new ResourceLocator(ofdDir);
         resMgt = new ResourceManage(this);

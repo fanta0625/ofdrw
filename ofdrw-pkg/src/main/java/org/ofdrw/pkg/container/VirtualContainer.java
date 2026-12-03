@@ -63,6 +63,12 @@ public class VirtualContainer implements Closeable {
      */
     private Map<String, VirtualContainer> dirCache;
 
+    /**
+     * 只读容器不计算文件内容摘要。转换器只需要读取 OFD，跳过
+     * dom4j 序列化和摘要可以显著减少大文档的 CPU 开销。
+     */
+    protected boolean readOnly;
+
 
     /**
      * 获取虚拟容器的名称
@@ -71,6 +77,14 @@ public class VirtualContainer implements Closeable {
      */
     public String getContainerName() {
         return name;
+    }
+
+    public void setReadOnly(boolean readOnly) {
+        this.readOnly = readOnly;
+    }
+
+    public boolean isReadOnly() {
+        return readOnly;
     }
 
     private VirtualContainer() {
@@ -389,8 +403,8 @@ public class VirtualContainer implements Closeable {
             Path file = getFile(fileName);
             // 反序列化文件为对象
             element = ElemCup.inject(file);
-            // 计算并存储刚读取到对象序列化后的Hash
-            fileSrcHash.put(fileName, objectHash(element));
+            // 源文件摘要延迟到 flush 时计算。读取阶段不做 dom4j 序列化和
+            // SM3 摘要，避免转换大文档时产生大量无意义开销。
             // 从文件加载元素，那么缓存该元素对象
             fileCache.put(fileName, element);
         }
@@ -426,12 +440,15 @@ public class VirtualContainer implements Closeable {
      * @return true - 已经被改动;false - 未改动
      */
     private boolean fileChanged(String filename, Element element) {
-        if (digest == null) {
-            return true;
-        }
         byte[] srcHash = fileSrcHash.get(filename);
         if (srcHash == null) {
-            return true;
+            try {
+                Element source = ElemCup.inject(getFile(filename));
+                srcHash = objectHash(source);
+                fileSrcHash.put(filename, srcHash);
+            } catch (Exception e) {
+                return true;
+            }
         }
         try {
             byte[] nowHash = objectHash(element);
@@ -516,8 +533,9 @@ public class VirtualContainer implements Closeable {
         if (target == null) {
             // 调用指定构造器创建容器对象
             R ct = mapper.apply(p);
-            // 设置所属容器为创建者
+            // 设置所属容器为创建者，并继承只读模式
             ct.setParent(this);
+            ct.readOnly = this.readOnly;
             // 加入缓存中
             dirCache.put(name, ct);
             return ct;

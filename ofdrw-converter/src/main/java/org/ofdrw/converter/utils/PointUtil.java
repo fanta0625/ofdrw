@@ -473,14 +473,14 @@ public class PointUtil {
                 deltaYList = DeltaTool.getDelta(textCode.getDeltaY(), textStr.length());
             }
 
-            textStr = textStr.replaceAll("&lt;", "<");
-            textStr = textStr.replaceAll("&gt;", ">");
-            textStr = textStr.replaceAll("&amp;", "&");
-            textStr = textStr.replaceAll("\n", "");
-            textStr = textStr.replaceAll("&nbsp;", " ");
-            textStr = textStr.replaceAll("&quot;", "\"");
-            textStr = textStr.replaceAll("&copy;", "");
-            textStr = textStr.replaceAll("&apos;", "'");
+            textStr = textStr.replace("&lt;", "<");
+            textStr = textStr.replace("&gt;", ">");
+            textStr = textStr.replace("&amp;", "&");
+            textStr = textStr.replace("\n", "");
+            textStr = textStr.replace("&nbsp;", " ");
+            textStr = textStr.replace("&quot;", "\"");
+            textStr = textStr.replace("&copy;", "");
+            textStr = textStr.replace("&apos;", "'");
             for (int i = 0; i < textStr.length(); i++) {
                 if (i > 0) {
                     double deltaX = Objects.nonNull(deltaXList) ? deltaXList.get(i - 1) : 0;
@@ -532,14 +532,14 @@ public class PointUtil {
                 deltaYList = textCode.getDeltaY().getArray();
             }
 
-            textStr = textStr.replaceAll("&lt;", "<");
-            textStr = textStr.replaceAll("&gt;", ">");
-            textStr = textStr.replaceAll("&amp;", "&");
-            textStr = textStr.replaceAll("\n", "");
-            textStr = textStr.replaceAll("&nbsp;", " ");
-            textStr = textStr.replaceAll("&quot;", "\"");
-            textStr = textStr.replaceAll("&copy;", "");
-            textStr = textStr.replaceAll("&apos;", "'");
+            textStr = textStr.replace("&lt;", "<");
+            textStr = textStr.replace("&gt;", ">");
+            textStr = textStr.replace("&amp;", "&");
+            textStr = textStr.replace("\n", "");
+            textStr = textStr.replace("&nbsp;", " ");
+            textStr = textStr.replace("&quot;", "\"");
+            textStr = textStr.replace("&copy;", "");
+            textStr = textStr.replace("&apos;", "'");
 
             int skipCount = 0;
             for (int i = 0; i < textStr.length(); i++) {

@@ -83,7 +83,7 @@ public class ImageExporter implements OFDExporter {
      * @throws IOException 文件解析异常
      */
     public ImageExporter(Path ofdFilePath, Path imgDirPath, String imageType, double ppm) throws IOException {
-        ofdReader = new OFDReader(ofdFilePath);
+        ofdReader = new OFDReader(ofdFilePath, true);
 
         if (imgDirPath == null) {
             throw new IllegalArgumentException("导出图片文件路径为空");
@@ -112,7 +112,7 @@ public class ImageExporter implements OFDExporter {
      * @throws IOException 文件解析异常
      */
     public ImageExporter(InputStream ofdInput, Path imgDirPath, String imageType, double ppm) throws IOException {
-        ofdReader = new OFDReader(ofdInput);
+        ofdReader = new OFDReader(ofdInput, true);
         if (imgDirPath == null) {
             throw new IllegalArgumentException("导出图片文件路径为空");
         }

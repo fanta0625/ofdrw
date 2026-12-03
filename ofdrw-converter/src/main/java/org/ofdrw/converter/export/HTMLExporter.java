@@ -123,7 +123,7 @@ public class HTMLExporter implements OFDExporter {
             Files.createFile(htmlFilePath);
         }
 
-        ofdReader = new OFDReader(ofdFilePath);
+        ofdReader = new OFDReader(ofdFilePath, true);
         htmlMaker = new HtmlMaker(ofdReader, 1000);
         svgMaker = new SVGMaker(ofdReader, 0);
         output = Files.newOutputStream(htmlFilePath);
@@ -146,7 +146,7 @@ public class HTMLExporter implements OFDExporter {
         if (htmlOutput == null) {
             throw new IllegalArgumentException("HTML流为空");
         }
-        ofdReader = new OFDReader(ofdInput);
+        ofdReader = new OFDReader(ofdInput, true);
         htmlMaker = new HtmlMaker(ofdReader, 1000);
         svgMaker = new SVGMaker(ofdReader, 0);
         svgMaker.config.setDrawBoundary(false);

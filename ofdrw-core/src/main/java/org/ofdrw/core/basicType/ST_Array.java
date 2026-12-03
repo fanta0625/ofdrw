@@ -82,7 +82,18 @@ public class ST_Array extends STBase implements Cloneable {
         if (arrStr == null || "null".equals(arrStr) || arrStr.trim().length() == 0) {
             return null;
         }
-        return new ST_Array(arrStr.trim().split("\\s+"));
+        String value = arrStr.trim();
+        List<String> parts = new ArrayList<>();
+        int start = 0;
+        for (int i = 0; i <= value.length(); i++) {
+            if (i == value.length() || Character.isWhitespace(value.charAt(i))) {
+                if (i > start) {
+                    parts.add(value.substring(start, i));
+                }
+                start = i + 1;
+            }
+        }
+        return new ST_Array(parts.toArray(new String[0]));
     }
 
     public ST_Array(Serializable... arr) {

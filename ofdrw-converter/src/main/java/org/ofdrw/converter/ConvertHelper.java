@@ -61,11 +61,11 @@ public class ConvertHelper {
         OFDReader reader = null;
         try {
             if (input instanceof InputStream) {
-                reader = new OFDReader((InputStream) input);
+                reader = new OFDReader((InputStream) input, true);
             } else if (input instanceof Path) {
-                reader = new OFDReader((Path) input);
+                reader = new OFDReader((Path) input, true);
             } else if (input instanceof File) {
-                reader = new OFDReader(((File) input).toPath());
+                reader = new OFDReader(((File) input).toPath(), true);
             } else if (input instanceof String) {
                 reader = new OFDReader((String) input);
             } else {
@@ -285,7 +285,7 @@ public class ConvertHelper {
      * @throws IOException 文件处理异常
      */
     public static void toHtml(Path ofdIn, Path htmlOut, int screenWidth) throws IOException {
-        try (OFDReader reader = new OFDReader(ofdIn)) {
+        try (OFDReader reader = new OFDReader(ofdIn, true)) {
             HtmlMaker htmlMaker = new HtmlMaker(reader, htmlOut.toAbsolutePath().toString(), screenWidth);
             htmlMaker.parse();
         }

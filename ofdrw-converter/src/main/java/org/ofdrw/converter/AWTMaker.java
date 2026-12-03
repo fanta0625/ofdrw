@@ -145,7 +145,7 @@ public abstract class AWTMaker {
         graphics = (Graphics2D) graphics.create();
         try (ByteArrayInputStream inputStream = stampAnnotVo.getImageStream()) {
             if (stampAnnotVo.getImgType().equals("ofd")) {
-                ImageMaker imageMaker = new ImageMaker(new OFDReader(inputStream), ppm);
+                ImageMaker imageMaker = new ImageMaker(new OFDReader(inputStream, true), ppm);
                 imageMaker.isStamp = true;
                 imageMaker.config.setDrawBoundary(config.drawBoundary);
                 if (imageMaker.pageSize() > 0) {

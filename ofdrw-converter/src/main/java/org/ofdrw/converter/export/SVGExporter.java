@@ -75,7 +75,7 @@ public class SVGExporter implements OFDExporter {
      * @throws IOException 文件解析异常
      */
     public SVGExporter(Path ofdFilePath, Path imgDirPath, double ppm) throws IOException {
-        ofdReader = new OFDReader(ofdFilePath);
+        ofdReader = new OFDReader(ofdFilePath, true);
 
         if (imgDirPath == null) {
             throw new IllegalArgumentException("导出图片文件路径为空");
@@ -103,7 +103,7 @@ public class SVGExporter implements OFDExporter {
      * @throws IOException 文件解析异常
      */
     public SVGExporter(InputStream ofdInput, Path imgDirPath, double ppm) throws IOException {
-        ofdReader = new OFDReader(ofdInput);
+        ofdReader = new OFDReader(ofdInput, true);
         if (imgDirPath == null) {
             throw new IllegalArgumentException("导出图片文件路径为空");
         }

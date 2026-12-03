@@ -52,7 +52,7 @@ public class TextExporter implements OFDExporter {
      * @throws IOException 文件解析异常
      */
     public TextExporter(Path ofdFilePath, Path txtPath) throws IOException {
-        ofdReader = new OFDReader(ofdFilePath);
+        ofdReader = new OFDReader(ofdFilePath, true);
         if (txtPath == null) {
             throw new IllegalArgumentException("导出文本文件路径为空");
         }
@@ -80,7 +80,7 @@ public class TextExporter implements OFDExporter {
      * @throws IOException 文件解析异常
      */
     public TextExporter(InputStream ofdInput, OutputStream txtOutput) throws IOException {
-        ofdReader = new OFDReader(ofdInput);
+        ofdReader = new OFDReader(ofdInput, true);
         if (txtOutput == null) {
             throw new IllegalArgumentException("导出流为空");
         }

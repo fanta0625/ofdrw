@@ -197,7 +197,7 @@ public class PdfboxMaker {
 
                 if (stampAnnotVo.getImgType().equalsIgnoreCase("ofd")) {
                     // 尝试读取并解析OFD印章图像
-                    try (OFDReader sealOfdReader = new OFDReader(new ByteArrayInputStream(stampAnnotVo.getImageByte()));) {
+                    try (OFDReader sealOfdReader = new OFDReader(new ByteArrayInputStream(stampAnnotVo.getImageByte()), true);) {
                         ResourceManage sealResMgt = sealOfdReader.getResMgt();
                         for (PageInfo ofdPageVo : sealOfdReader.getPageList()) {
                             // 获取页面内容出现的所有图层，包含模板页（所有页面均按照定义ZOrder排列）

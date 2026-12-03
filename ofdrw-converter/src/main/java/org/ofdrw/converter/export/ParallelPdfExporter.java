@@ -61,7 +61,7 @@ public final class ParallelPdfExporter {
         Files.deleteIfExists(targetPdf);
 
         int pageCount;
-        try (OFDReader reader = new OFDReader(sourceOfd)) {
+        try (OFDReader reader = new OFDReader(sourceOfd, true)) {
             pageCount = reader.getNumberOfPages();
         }
         if (pageCount <= 0) {
@@ -87,7 +87,7 @@ public final class ParallelPdfExporter {
     }
 
     private void exportSerial() throws Exception {
-        try (OFDReader reader = new OFDReader(sourceOfd); PDDocument pdf = new PDDocument()) {
+        try (OFDReader reader = new OFDReader(sourceOfd, true); PDDocument pdf = new PDDocument()) {
             PdfboxMaker maker = new PdfboxMaker(reader, pdf);
             for (PageInfo page : reader.getPageList()) {
                 maker.makePage(page);
@@ -129,7 +129,7 @@ public final class ParallelPdfExporter {
                         merger.appendDocument(merged, chunk);
                     }
                 }
-                try (OFDReader reader = new OFDReader(sourceOfd)) {
+                try (OFDReader reader = new OFDReader(sourceOfd, true)) {
                     new PdfboxMaker(reader, merged).addAttachments(reader);
                 }
                 try (OutputStream output = Files.newOutputStream(targetPdf)) {
@@ -155,7 +155,7 @@ public final class ParallelPdfExporter {
     }
 
     private Path convertRange(int start, int end, Path chunkFile) throws Exception {
-        try (OFDReader reader = new OFDReader(sourceOfd); PDDocument pdf = new PDDocument()) {
+        try (OFDReader reader = new OFDReader(sourceOfd, true); PDDocument pdf = new PDDocument()) {
             PdfboxMaker maker = new PdfboxMaker(reader, pdf);
             List<PageInfo> pages = reader.getPageList();
             for (int index = start; index < end; index++) {

@@ -60,7 +60,7 @@ public class PDFExporterPDFBox implements OFDExporter {
      * @throws IOException 文件创建失败
      */
     public PDFExporterPDFBox(Path ofdFilePath, Path pdfFilePath) throws IOException {
-        ofdReader = new OFDReader(ofdFilePath);
+        ofdReader = new OFDReader(ofdFilePath, true);
         pdfDoc = new PDDocument();
         pdfMaker = new PdfboxMaker(this.ofdReader, pdfDoc);
         if (pdfFilePath == null) {
@@ -91,7 +91,7 @@ public class PDFExporterPDFBox implements OFDExporter {
      * @throws IOException 流操作失败
      */
     public PDFExporterPDFBox(InputStream ofdInStream, OutputStream pdfOutStream) throws IOException {
-        ofdReader = new OFDReader(ofdInStream);
+        ofdReader = new OFDReader(ofdInStream, true);
         pdfDoc = new PDDocument();
         pdfMaker = new PdfboxMaker(this.ofdReader, pdfDoc);
         if (pdfOutStream == null) {
