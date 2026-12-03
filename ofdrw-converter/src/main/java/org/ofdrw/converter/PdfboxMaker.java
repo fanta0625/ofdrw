@@ -116,6 +116,18 @@ public class PdfboxMaker {
      */
     private Map<String, PDFont> fontCache = new HashMap<>();
 
+    /**
+     * 字形可用性缓存，避免每个码点重复调用 PDFont.encode。
+     * KEY: 字体对象 -> 码点 -> 是否可编码
+     */
+    private final Map<PDFont, Map<Integer, Boolean>> glyphAvailabilityCache = new IdentityHashMap<>();
+
+    /**
+     * 图片对象缓存，避免同一资源在页内/页间重复解码和嵌入。
+     * KEY: 资源ID
+     */
+    private final Map<String, PDImageXObject> imageCache = new HashMap<>();
+
     private GlyphFallbackResolver<PDFont> glyphFallbackResolver;
 
     /**
@@ -741,19 +753,46 @@ public class PdfboxMaker {
         if (resourceID == null) {
             return;
         }
-        BufferedImage bufferedImage = null;
-        try {
-            bufferedImage = resMgt.getImage(resourceID.toString());
-        } catch (Exception e) {
-            if (logger.isErrorEnabled()) {
-                logger.error(String.format("图片解析失败！[resourceId: %s][%s]", resourceID.toString(), e.getMessage()));
-            } else {
-                logger.warn(String.format("图片解析失败！[resourceId: %s]", resourceID.toString()), e);
+        final String cacheKey = resourceID.toString();
+        PDImageXObject pdfImageObject = imageCache.get(cacheKey);
+        if (pdfImageObject == null) {
+            CT_MultiMedia multiMedia = resMgt.getMultiMedia(cacheKey);
+            // JPEG 可以直接嵌入原始字节，避免 ImageIO 解码后再次有损压缩。
+            if (multiMedia != null && "JPEG".equalsIgnoreCase(multiMedia.getFormat())) {
+                try {
+                    byte[] rawImage = resMgt.getImageByteArray(cacheKey);
+                    if (rawImage != null && rawImage.length > 0) {
+                        pdfImageObject = JPEGFactory.createFromStream(
+                                pdf, new ByteArrayInputStream(rawImage));
+                    }
+                } catch (Exception e) {
+                    logger.warn("JPEG原样嵌入失败，回退到解码后嵌入: " + cacheKey, e);
+                }
             }
+
+            if (pdfImageObject == null) {
+                BufferedImage bufferedImage = null;
+                try {
+                    bufferedImage = resMgt.getImage(cacheKey);
+                } catch (Exception e) {
+                    if (logger.isErrorEnabled()) {
+                        logger.error(String.format("图片解析失败！[resourceId: %s][%s]", cacheKey, e.getMessage()));
+                    } else {
+                        logger.warn(String.format("图片解析失败！[resourceId: %s]", cacheKey), e);
+                    }
+                }
+                if (bufferedImage == null) {
+                    return;
+                }
+                if (multiMedia != null && "JPEG".equalsIgnoreCase(multiMedia.getFormat())) {
+                    pdfImageObject = JPEGFactory.createFromImage(pdf, bufferedImage);
+                } else {
+                    pdfImageObject = LosslessFactory.createFromImage(pdf, bufferedImage);
+                }
+            }
+            imageCache.put(cacheKey, pdfImageObject);
         }
-        if (bufferedImage == null) {
-            return;
-        }
+
         contentStream.saveGraphicsState();
 
         // OFD image objects use normal source-over compositing. Applying Multiply
@@ -764,15 +803,6 @@ public class PdfboxMaker {
             PDExtendedGraphicsState graphicsState = new PDExtendedGraphicsState();
             graphicsState.setNonStrokingAlphaConstant(alpha * 1.0f / 255);
             contentStream.setGraphicsStateParameters(graphicsState);
-        }
-
-        // 根据图片格式决定图片使用哪种创建方式
-        PDImageXObject pdfImageObject;
-        CT_MultiMedia multiMedia = resMgt.getMultiMedia(resourceID.toString());
-        if(multiMedia != null && "JPEG".equals(multiMedia.getFormat())){
-            pdfImageObject = JPEGFactory.createFromImage(pdf, bufferedImage);
-        }else {
-            pdfImageObject = LosslessFactory.createFromImage(pdf, bufferedImage);
         }
 
         if (annotBox != null && !isSameBox(annotBox, imageObject.getBoundary())) {
@@ -852,33 +882,54 @@ public class PdfboxMaker {
         PDFont font = getFont(ctFont);
 
         List<TextCodePoint> textCodePointList = PointUtil.calPdfTextCoordinate(box.getWidth(), box.getHeight(), textObject.getBoundary(), fontSize, textObject.getTextCodes(), textObject.getCTM() != null, textObject.getCTM(), true, scale);
-        for (TextCodePoint textCodePoint : textCodePointList) {
-            String renderingText = SymbolPuaMapper.forRendering(
-                    ctFont, textCodePoint.getText(), codePoint -> containsGlyph(font, codePoint));
-            PDFont renderingFont = getGlyphFallbackResolver()
-                    .resolve(renderingText, font);
-            contentStream.saveGraphicsState();
-            contentStream.beginText();
-            contentStream.setNonStrokingColor(fillColor);
-            contentStream.setTextMatrix(textMatrix(textObject, textCodePoint));
-            contentStream.setFont(renderingFont, (float) converterDpi(fontSize));
-            try {
-                contentStream.showText(renderingText);
-            } catch (Exception e) {
+        if (textCodePointList.isEmpty()) {
+            return;
+        }
 
+        // 同一个 TextObject 只切换一次图形状态和文本对象，避免每个码点
+        // 都执行 saveGraphicsState/beginText/endText/restoreGraphicsState。
+        contentStream.saveGraphicsState();
+        contentStream.setNonStrokingColor(fillColor);
+        contentStream.beginText();
+        PDFont currentFont = null;
+        try {
+            for (TextCodePoint textCodePoint : textCodePointList) {
+                String renderingText = SymbolPuaMapper.forRendering(
+                        ctFont, textCodePoint.getText(), codePoint -> containsGlyph(font, codePoint));
+                PDFont renderingFont = getGlyphFallbackResolver()
+                        .resolve(renderingText, font);
+                contentStream.setTextMatrix(textMatrix(textObject, textCodePoint));
+                if (renderingFont != currentFont) {
+                    contentStream.setFont(renderingFont, (float) converterDpi(fontSize));
+                    currentFont = renderingFont;
+                }
+                try {
+                    contentStream.showText(renderingText);
+                } catch (Exception e) {
+                    // 保留原有行为：单个码点无法写入时继续处理后续码点。
+                }
             }
+        } finally {
             contentStream.endText();
             contentStream.restoreGraphicsState();
         }
-
     }
 
-    private static boolean containsGlyph(PDFont font, int codePoint) {
-        try {
-            return font.encode(new String(Character.toChars(codePoint))).length > 0;
-        } catch (Exception e) {
-            return false;
+    private boolean containsGlyph(PDFont font, int codePoint) {
+        Map<Integer, Boolean> fontCache = glyphAvailabilityCache.computeIfAbsent(
+                font, ignored -> new HashMap<>());
+        Boolean cached = fontCache.get(codePoint);
+        if (cached != null) {
+            return cached;
         }
+        boolean available;
+        try {
+            available = font.encode(new String(Character.toChars(codePoint))).length > 0;
+        } catch (Exception e) {
+            available = false;
+        }
+        fontCache.put(codePoint, available);
+        return available;
     }
 
     static Matrix textMatrix(TextObject textObject, TextCodePoint textCodePoint) {

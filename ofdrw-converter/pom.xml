@@ -5,7 +5,7 @@
     <parent>
         <artifactId>ofdrw</artifactId>
         <groupId>org.ofdrw</groupId>
-        <version>2.4.0-loongoffice.1</version>
+        <version>2.4.0-loongoffice.2</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
@@ -14,7 +14,7 @@
     <description>OFD转换为图片、SVG、PDF</description>
 
     <properties>
-        <pdfbox.version>2.0.27</pdfbox.version>
+        <pdfbox.version>2.0.37</pdfbox.version>
         <itext.version>7.2.6</itext.version>
     </properties>
 
